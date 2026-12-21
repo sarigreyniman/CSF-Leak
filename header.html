@@ -67,11 +67,30 @@
                 <span>מצב קריאה עדין (הפחתת ניגודיות לכאב ראש)</span>
             </button>
             <span class="top-divider" aria-hidden="true">|</span>
-            <div id="google_translate_element" class="lang-switcher" aria-label="בחירת שפה"></div>
+            <div id="google_translate_element" class="lang-switcher" aria-label="בחירת שפה (תרגום מכונה אוטומטי)"></div>
             <span class="top-divider" aria-hidden="true">|</span>
-            <a href="contact.html" data-page="contact" class="spa-link urgent-link">סיוע מיידי</a>
+            <button type="button"
+                    class="urgent-link"
+                    onclick="if (confirm('האם ברצונך לחייג כעת למוקד חירום מד&quot;א (101)?')) { window.location.href = 'tel:101'; }"
+                    style="background:#dc2626;color:#fff;border:none;padding:0.2rem 0.6rem;border-radius:4px;font-weight:700;font-family:inherit;font-size:inherit;cursor:pointer;white-space:nowrap;">
+                מצב חירום: 101
+            </button>
+            <span class="top-divider" aria-hidden="true">|</span>
+            <button type="button"
+                    onclick="if (confirm('האם ברצונך לחייג כעת לער&quot;ן - עזרה ראשונה נפשית (1201)?')) { window.location.href = 'tel:1201'; }"
+                    style="background:transparent;color:inherit;border:none;padding:0;font-family:inherit;font-size:inherit;cursor:pointer;white-space:nowrap;"
+                    title="ער&quot;ן - עזרה ראשונה נפשית">
+                ער"ן: 1201
+            </button>
+            <span class="top-divider" aria-hidden="true">|</span>
+            <a href="contact.html" data-page="contact" class="spa-link" style="white-space:nowrap;">קבוצת תמיכה</a>
         </div>
     </div>
+</div>
+
+<!-- הערת תרגום מכונה -->
+<div class="translate-notice" style="background:#f8fafc;border-bottom:1px solid #e2e8f0;font-size:0.8rem;text-align:center;padding:0.25rem;color:#475569;">
+    שימו לב: שינוי שפה מבוצע באמצעות תרגום מכונה אוטומטי (Google Translate) ועלול להכיל אי-דיוקים רפואיים. במצב חירום חייגו 101.
 </div>
 
 <!-- Header & Navigation -->
@@ -94,13 +113,12 @@
             <a href="research.html" data-page="research" class="nav-link spa-link">חדשות ומחקרים</a>
             <a href="faq.html" data-page="faq" class="nav-link spa-link">שאלות נפוצות</a>
             <a href="caregivers.html" data-page="caregivers" class="nav-link spa-link">משפחה ומלווים</a>
-            <a href="COMMUNITY_URL" target="_blank" rel="noopener noreferrer" class="nav-link">קהילה</a>
             <a href="support.html" data-page="support" class="nav-link spa-link">תמיכה</a>
             <a href="contact.html" data-page="contact" class="nav-link spa-link">צור קשר</a>
         </nav>
 
         <div class="header-cta">
-            <a href="support.html" data-page="support" class="spa-link btn-whatsapp-nav">
+            <a href="contact.html" data-page="contact" class="spa-link btn-whatsapp-nav">
                 <i class="fa-brands fa-whatsapp" aria-hidden="true"></i>
                 <span>הצטרפות לקבוצה</span>
             </a>
@@ -118,9 +136,18 @@
         <a href="research.html" data-page="research" class="spa-link">חדשות ומחקרים</a>
         <a href="faq.html" data-page="faq" class="spa-link">שאלות נפוצות (FAQ)</a>
         <a href="caregivers.html" data-page="caregivers" class="spa-link">משפחה ומלווים</a>
-        <a href="COMMUNITY_URL" target="_blank" rel="noopener noreferrer">קהילה</a>
         <a href="support.html" data-page="support" class="spa-link">תמיכה</a>
         <a href="contact.html" data-page="contact" class="spa-link">צור קשר</a>
+        <button type="button"
+                onclick="if (confirm('האם ברצונך לחייג כעת למוקד חירום מד&quot;א (101)?')) { window.location.href = 'tel:101'; }"
+                style="background:transparent;border:none;color:#dc2626;font-weight:700;font-family:inherit;font-size:inherit;text-align:right;padding:0.75rem 1rem;width:100%;cursor:pointer;">
+            מצב חירום: 101
+        </button>
+        <button type="button"
+                onclick="if (confirm('האם ברצונך לחייג כעת לער&quot;ן - עזרה ראשונה נפשית (1201)?')) { window.location.href = 'tel:1201'; }"
+                style="background:transparent;border:none;color:inherit;font-family:inherit;font-size:inherit;text-align:right;padding:0.75rem 1rem;width:100%;cursor:pointer;">
+            ער"ן (עזרה ראשונה נפשית): 1201
+        </button>
         <div class="mobile-lang-wrap">
             <div id="google_translate_element_mobile" class="lang-switcher" aria-label="בחירת שפה בנייד"></div>
         </div>

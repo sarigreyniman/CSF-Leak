@@ -326,6 +326,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     highlightActiveNav(currentPage);
     preloadAllPagesInBackground(currentPage);
     initCookieNotice();
+    initMedicalFolder();
 });
 
 async function loadSharedLayout() {
@@ -484,6 +485,7 @@ function initGlobalEventDelegation() {
                 href.startsWith('#') ||
                 href.includes('community/') ||
                 href.includes('symptom-diary') ||
+                href.includes('medical-folder') ||
                 link.target === '_blank' ||
                 link.hasAttribute('download');
 
@@ -1257,4 +1259,539 @@ function initCookieNotice() {
         } catch (e) { }
         banner.classList.add('hidden');
     });
+}
+
+/* ==========================================================================
+   תיק אישי לארגון בדיקות, הדמיות וסיכומים (IndexedDB)
+   ========================================================================== */
+function initMedicalFolder() {
+    const form = document.getElementById('folderForm');
+    if (!form) return; // רץ רק בעמוד medical-folder.html
+
+    const DB_NAME = 'csf_leak_medical_folder_db';
+    const DB_VERSION = 1;
+    const STORE_RECORDS = 'records';
+    const STORE_FILES = 'files';
+
+    let db = null;
+    let records = [];
+    let currentFilter = 'all';
+    let pendingFiles = [];
+    let editingExistingFiles = [];
+
+    const recordIdEl = document.getElementById('recordId');
+    const recTypeEl = document.getElementById('recType');
+    const recDateEl = document.getElementById('recDate');
+    const recFacilityEl = document.getElementById('recFacility');
+    const recStatusEl = document.getElementById('recStatus');
+    const recHasDiscEl = document.getElementById('recHasDisc');
+    const recDiscLocationEl = document.getElementById('recDiscLocation');
+    const recFilesEl = document.getElementById('recFiles');
+    const recNotesEl = document.getElementById('recNotes');
+    const formHeadingEl = document.getElementById('formHeading');
+    const submitBtnTextEl = document.getElementById('submitBtnText');
+    const cancelEditBtn = document.getElementById('cancelEditBtn');
+    const recordsContainer = document.getElementById('recordsContainer');
+    const printImagesAppendix = document.getElementById('printImagesAppendix');
+
+    const formExistingFilesWrap = document.getElementById('formExistingFilesWrap');
+    const formExistingFilesList = document.getElementById('formExistingFilesList');
+    const formPendingFilesWrap = document.getElementById('formPendingFilesWrap');
+    const formPendingFilesList = document.getElementById('formPendingFilesList');
+
+    function openDatabase() {
+        return new Promise((resolve, reject) => {
+            const req = indexedDB.open(DB_NAME, DB_VERSION);
+            req.onupgradeneeded = (e) => {
+                const database = e.target.result;
+                if (!database.objectStoreNames.contains(STORE_RECORDS)) {
+                    database.createObjectStore(STORE_RECORDS, { keyPath: 'id' });
+                }
+                if (!database.objectStoreNames.contains(STORE_FILES)) {
+                    const fileStore = database.createObjectStore(STORE_FILES, { keyPath: 'id' });
+                    fileStore.createIndex('recordId', 'recordId', { unique: false });
+                }
+            };
+            req.onsuccess = (e) => resolve(e.target.result);
+            req.onerror = (e) => reject(e.target.error);
+        });
+    }
+
+    function getAllFromStore(storeName) {
+        return new Promise((resolve, reject) => {
+            const tx = db.transaction(storeName, 'readonly');
+            const req = tx.objectStore(storeName).getAll();
+            req.onsuccess = () => resolve(req.result || []);
+            req.onerror = () => reject(req.error);
+        });
+    }
+
+    function putInStore(storeName, value) {
+        return new Promise((resolve, reject) => {
+            const tx = db.transaction(storeName, 'readwrite');
+            const req = tx.objectStore(storeName).put(value);
+            req.onsuccess = () => resolve(req.result);
+            req.onerror = () => reject(req.error);
+        });
+    }
+
+    function deleteFromStore(storeName, key) {
+        return new Promise((resolve, reject) => {
+            const tx = db.transaction(storeName, 'readwrite');
+            const req = tx.objectStore(storeName).delete(key);
+            req.onsuccess = () => resolve();
+            req.onerror = () => reject(req.error);
+        });
+    }
+
+    function getFilesByRecordId(recordId) {
+        return new Promise((resolve, reject) => {
+            const tx = db.transaction(STORE_FILES, 'readonly');
+            const req = tx.objectStore(STORE_FILES).index('recordId').getAll(recordId);
+            req.onsuccess = () => resolve(req.result || []);
+            req.onerror = () => reject(req.error);
+        });
+    }
+
+    function getFileById(fileId) {
+        return new Promise((resolve, reject) => {
+            const tx = db.transaction(STORE_FILES, 'readonly');
+            const req = tx.objectStore(STORE_FILES).get(fileId);
+            req.onsuccess = () => resolve(req.result || null);
+            req.onerror = () => reject(req.error);
+        });
+    }
+
+    function escapeHtml(str) {
+        return String(str || '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    }
+
+    function formatBytes(bytes) {
+        if (!bytes) return '0 B';
+        if (bytes < 1024) return bytes + ' B';
+        if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+        return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
+    }
+
+    function getFileIcon(name) {
+        const lower = (name || '').toLowerCase();
+        if (lower.endsWith('.pdf')) return 'fa-solid fa-file-pdf';
+        if (lower.endsWith('.doc') || lower.endsWith('.docx')) return 'fa-solid fa-file-word';
+        if (lower.endsWith('.xls') || lower.endsWith('.xlsx') || lower.endsWith('.csv')) return 'fa-solid fa-file-excel';
+        if (lower.match(/\.(jpg|jpeg|png|webp|gif)$/)) return 'fa-solid fa-file-image';
+        return 'fa-solid fa-file';
+    }
+
+    function isImageFile(type, name) {
+        const lower = (name || '').toLowerCase();
+        return (type && type.startsWith('image/')) || !!lower.match(/\.(jpg|jpeg|png|webp|gif)$/);
+    }
+
+    function canPreviewInline(type, name) {
+        const lower = (name || '').toLowerCase();
+        return isImageFile(type, name) || type === 'application/pdf' || lower.endsWith('.pdf');
+    }
+
+    function renderFormFiles() {
+        if (editingExistingFiles.length > 0) {
+            formExistingFilesWrap.classList.remove('hidden');
+            formExistingFilesList.innerHTML = editingExistingFiles.map(f => `
+                <div class="attached-file-row">
+                    <div class="attached-file-info">
+                        <i class="${getFileIcon(f.name)}" style="color:var(--sky-700);" aria-hidden="true"></i>
+                        <span>${escapeHtml(f.name)}</span>
+                        <span class="attached-file-size">(${formatBytes(f.size)})</span>
+                    </div>
+                    <button type="button" class="btn-sm danger" data-remove-existing-id="${escapeHtml(f.id)}">
+                        <i class="fa-solid fa-xmark"></i> הסרה
+                    </button>
+                </div>
+            `).join('');
+        } else {
+            formExistingFilesWrap.classList.add('hidden');
+            formExistingFilesList.innerHTML = '';
+        }
+
+        if (pendingFiles.length > 0) {
+            formPendingFilesWrap.classList.remove('hidden');
+            formPendingFilesList.innerHTML = pendingFiles.map((file, idx) => `
+                <div class="attached-file-row pending-upload">
+                    <div class="attached-file-info">
+                        <i class="${getFileIcon(file.name)}" style="color:var(--emerald-600);" aria-hidden="true"></i>
+                        <span>${escapeHtml(file.name)}</span>
+                        <span class="attached-file-size">(${formatBytes(file.size)})</span>
+                    </div>
+                    <button type="button" class="btn-sm danger" data-remove-pending-idx="${idx}">
+                        <i class="fa-solid fa-xmark"></i> הסרה
+                    </button>
+                </div>
+            `).join('');
+        } else {
+            formPendingFilesWrap.classList.add('hidden');
+            formPendingFilesList.innerHTML = '';
+        }
+    }
+
+    recFilesEl.addEventListener('change', () => {
+        const chosen = Array.from(recFilesEl.files || []);
+        if (chosen.length > 0) {
+            pendingFiles = pendingFiles.concat(chosen);
+            recFilesEl.value = '';
+            renderFormFiles();
+        }
+    });
+
+    formPendingFilesList.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-remove-pending-idx]');
+        if (!btn) return;
+        pendingFiles.splice(Number(btn.getAttribute('data-remove-pending-idx')), 1);
+        renderFormFiles();
+    });
+
+    formExistingFilesList.addEventListener('click', async (e) => {
+        const btn = e.target.closest('[data-remove-existing-id]');
+        if (!btn) return;
+        const fileId = btn.getAttribute('data-remove-existing-id');
+        if (confirm('להסיר לצמיתות את הקובץ השמור מהרשומה?')) {
+            await deleteFromStore(STORE_FILES, fileId);
+            editingExistingFiles = editingExistingFiles.filter(f => f.id !== fileId);
+            renderFormFiles();
+            await loadAndRender();
+        }
+    });
+
+    function updateStats() {
+        document.getElementById('statTotal').textContent = records.length;
+        document.getElementById('statDiscs').textContent = records.filter(r => r.hasDisc).length;
+        document.getElementById('statPending').textContent = records.filter(r => r.status !== 'התקבל פענוח').length;
+    }
+
+    async function loadAndRender() {
+        records = await getAllFromStore(STORE_RECORDS);
+        updateStats();
+
+        let list = records.slice().sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+        if (currentFilter === 'disc') list = list.filter(r => r.hasDisc);
+        if (currentFilter === 'pending') list = list.filter(r => r.status !== 'התקבל פענוח');
+
+        const enriched = [];
+        for (const r of list) {
+            const files = await getFilesByRecordId(r.id);
+            if (currentFilter === 'files' && files.length === 0) continue;
+            enriched.push({ rec: r, files });
+        }
+
+        // עדכון נספח התמונות להדפסה
+        if (printImagesAppendix) {
+            const imageItems = [];
+            for (const { rec, files } of enriched) {
+                for (const f of files) {
+                    if (isImageFile(f.type, f.name) && f.blob) {
+                        imageItems.push({ rec, f });
+                    }
+                }
+            }
+            if (imageItems.length > 0) {
+                printImagesAppendix.innerHTML = `
+                    <h2 style="margin-top:2rem;padding-top:1rem;border-top:2px solid #cbd5e1;">נספח תמונות ומסמכים סרוקים</h2>
+                    ${imageItems.map(({ rec, f }) => {
+                        const url = URL.createObjectURL(f.blob);
+                        return `
+                            <div style="page-break-inside:avoid;margin:1.25rem 0;">
+                                <p style="font-weight:700;margin-bottom:0.4rem;">${escapeHtml(rec.type)} (${escapeHtml(rec.date)}) — ${escapeHtml(f.name)}</p>
+                                <img src="${url}" alt="${escapeHtml(f.name)}" style="max-width:100%;max-height:700px;border:1px solid #cbd5e1;border-radius:6px;">
+                            </div>`;
+                    }).join('')}`;
+            } else {
+                printImagesAppendix.innerHTML = '';
+            }
+        }
+
+        if (enriched.length === 0) {
+            recordsContainer.innerHTML = `
+                <div class="empty-state">
+                    <i class="fa-regular fa-folder-open" style="font-size:2rem;margin-bottom:0.5rem;color:#94a3b8;"></i>
+                    <p><strong>אין רשומות להצגה כרגע.</strong></p>
+                    <p style="font-size:0.9rem;">הוסיפו בדיקה, הדמיה או מסמך (PDF / Word / תמונה) בטופס למעלה כדי להתחיל לארגן את התיק האישי.</p>
+                </div>`;
+            return;
+        }
+
+        recordsContainer.innerHTML = enriched.map(({ rec: r, files }) => {
+            const statusBadge = r.status === 'התקבל פענוח'
+                ? '<span class="badge-pill badge-emerald">התקבל פענוח</span>'
+                : `<span class="badge-pill badge-amber">${escapeHtml(r.status)}</span>`;
+            const discBadge = r.hasDisc
+                ? `<span class="badge-pill badge-teal"><i class="fa-solid fa-compact-disc"></i> דיסק פיזי${r.discLocation ? ': ' + escapeHtml(r.discLocation) : ''}</span>`
+                : '';
+            const filesHtml = files.length > 0 ? `
+                <div class="record-files-wrap">
+                    ${files.map(f => `
+                        <div class="attached-file-row">
+                            <div class="attached-file-info">
+                                <i class="${getFileIcon(f.name)}" style="color:var(--sky-700);" aria-hidden="true"></i>
+                                <span>${escapeHtml(f.name)}</span>
+                                <span class="attached-file-size">(${formatBytes(f.size)})</span>
+                            </div>
+                            <div style="display:flex;gap:0.4rem;flex-wrap:wrap;" class="no-print">
+                                ${canPreviewInline(f.type, f.name) ? `<button type="button" class="btn-sm primary" data-preview-file="${escapeHtml(f.id)}"><i class="fa-solid fa-eye"></i> פתיחה</button>` : ''}
+                                <button type="button" class="btn-sm" data-download-file="${escapeHtml(f.id)}"><i class="fa-solid fa-download"></i> הורדה</button>
+                                <button type="button" class="btn-sm danger" data-delete-file="${escapeHtml(f.id)}"><i class="fa-solid fa-xmark"></i> הסרה</button>
+                            </div>
+                        </div>
+                    `).join('')}
+                </div>` : '';
+
+            return `
+                <div class="record-card ${r.hasDisc ? 'has-disc' : ''}">
+                    <div class="record-head">
+                        <span class="record-title">${escapeHtml(r.type)}</span>
+                        <div style="display:flex;gap:0.4rem;flex-wrap:wrap;">${statusBadge}${discBadge}</div>
+                    </div>
+                    <div class="record-meta">
+                        <span><i class="fa-regular fa-calendar"></i> ${escapeHtml(r.date)}</span>
+                        ${r.facility ? `<span><i class="fa-solid fa-hospital"></i> ${escapeHtml(r.facility)}</span>` : ''}
+                        ${files.length > 0 ? `<span><i class="fa-solid fa-paperclip"></i> ${files.length} קבצים מצורפים</span>` : ''}
+                    </div>
+                    ${r.notes ? `<div class="record-notes">${escapeHtml(r.notes)}</div>` : ''}
+                    ${filesHtml}
+                    <div class="record-actions no-print">
+                        <button type="button" class="btn-sm" data-edit-id="${escapeHtml(r.id)}"><i class="fa-solid fa-pen"></i> עריכה / הוספת קובץ</button>
+                        <button type="button" class="btn-sm danger" data-delete-id="${escapeHtml(r.id)}"><i class="fa-solid fa-trash"></i> מחיקת רשומה</button>
+                    </div>
+                </div>`;
+        }).join('');
+    }
+
+    function resetForm() {
+        form.reset();
+        recordIdEl.value = '';
+        recDateEl.valueAsDate = new Date();
+        pendingFiles = [];
+        editingExistingFiles = [];
+        renderFormFiles();
+        formHeadingEl.textContent = 'הוספת בדיקה, הדמיה או סיכום חדש';
+        submitBtnTextEl.textContent = 'שמירה בתיק האישי';
+        cancelEditBtn.classList.add('hidden');
+    }
+
+    form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const id = recordIdEl.value || String(Date.now());
+        await putInStore(STORE_RECORDS, {
+            id,
+            type: recTypeEl.value,
+            date: recDateEl.value,
+            facility: recFacilityEl.value.trim(),
+            status: recStatusEl.value,
+            hasDisc: recHasDiscEl.checked,
+            discLocation: recDiscLocationEl.value.trim(),
+            notes: recNotesEl.value.trim()
+        });
+
+        for (let i = 0; i < pendingFiles.length; i++) {
+            const file = pendingFiles[i];
+            await putInStore(STORE_FILES, {
+                id: `${id}_${Date.now()}_${i}`,
+                recordId: id,
+                name: file.name,
+                type: file.type,
+                size: file.size,
+                blob: file
+            });
+        }
+
+        resetForm();
+        await loadAndRender();
+        if (typeof showToast === 'function') showToast('הרשומה והקבצים נשמרו בתיק האישי');
+    });
+
+    cancelEditBtn.addEventListener('click', resetForm);
+
+    recordsContainer.addEventListener('click', async (e) => {
+        const previewBtn = e.target.closest('[data-preview-file]');
+        if (previewBtn) {
+            const fileRec = await getFileById(previewBtn.getAttribute('data-preview-file'));
+            if (fileRec && fileRec.blob) window.open(URL.createObjectURL(fileRec.blob), '_blank', 'noopener,noreferrer');
+            return;
+        }
+        const downloadBtn = e.target.closest('[data-download-file]');
+        if (downloadBtn) {
+            const fileRec = await getFileById(downloadBtn.getAttribute('data-download-file'));
+            if (fileRec && fileRec.blob) {
+                const url = URL.createObjectURL(fileRec.blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = fileRec.name;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+            }
+            return;
+        }
+        const delFileBtn = e.target.closest('[data-delete-file]');
+        if (delFileBtn) {
+            if (confirm('למחוק את הקובץ המצורף?')) {
+                await deleteFromStore(STORE_FILES, delFileBtn.getAttribute('data-delete-file'));
+                await loadAndRender();
+            }
+            return;
+        }
+        const editBtn = e.target.closest('[data-edit-id]');
+        if (editBtn) {
+            const rec = records.find(r => r.id === editBtn.getAttribute('data-edit-id'));
+            if (!rec) return;
+            recordIdEl.value = rec.id;
+            recTypeEl.value = rec.type;
+            recDateEl.value = rec.date;
+            recFacilityEl.value = rec.facility || '';
+            recStatusEl.value = rec.status || 'התקבל פענוח';
+            recHasDiscEl.checked = !!rec.hasDisc;
+            recDiscLocationEl.value = rec.discLocation || '';
+            recNotesEl.value = rec.notes || '';
+            pendingFiles = [];
+            editingExistingFiles = await getFilesByRecordId(rec.id);
+            renderFormFiles();
+            formHeadingEl.textContent = 'עריכת רשומה / ניהול קבצים מצורפים';
+            submitBtnTextEl.textContent = 'עדכון הרשומה';
+            cancelEditBtn.classList.remove('hidden');
+            form.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            return;
+        }
+        const delBtn = e.target.closest('[data-delete-id]');
+        if (delBtn) {
+            if (confirm('למחוק את הרשומה ואת כל הקבצים המצורפים אליה מהתיק האישי?')) {
+                const delId = delBtn.getAttribute('data-delete-id');
+                const files = await getFilesByRecordId(delId);
+                for (const f of files) await deleteFromStore(STORE_FILES, f.id);
+                await deleteFromStore(STORE_RECORDS, delId);
+                await loadAndRender();
+            }
+        }
+    });
+
+    document.querySelectorAll('[data-filter]').forEach(btn => {
+        btn.addEventListener('click', () => {
+            document.querySelectorAll('[data-filter]').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            currentFilter = btn.getAttribute('data-filter');
+            loadAndRender();
+        });
+    });
+
+    document.getElementById('printFolderBtn').addEventListener('click', () => window.print());
+
+    document.getElementById('exportCsvBtn').addEventListener('click', async () => {
+        const header = ['סוג', 'תאריך', 'מכון/רופא', 'סטטוס', 'דיסק פיזי', 'מיקום דיסק', 'שמות קבצים', 'הערות'];
+        const rows = [];
+        for (const r of records) {
+            const files = await getFilesByRecordId(r.id);
+            const fileNames = files.map(f => f.name).join(' | ');
+            rows.push([
+                r.type, r.date, r.facility, r.status,
+                r.hasDisc ? 'כן' : 'לא', r.discLocation, fileNames, r.notes
+            ].map(v => `"${String(v || '').replace(/"/g, '""')}"`).join(','));
+        }
+        const csv = '\uFEFF' + [header.join(','), ...rows].join('\n');
+        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'csf-medical-folder.csv';
+        a.click();
+        URL.revokeObjectURL(url);
+    });
+
+    const exportZipBtn = document.getElementById('exportZipBtn');
+    if (exportZipBtn) {
+        exportZipBtn.addEventListener('click', async () => {
+            if (typeof JSZip === 'undefined') {
+                alert('ספריית ה-ZIP לא נטענה. ודאו שיש חיבור לאינטרנט ונסו שוב.');
+                return;
+            }
+            if (records.length === 0) {
+                alert('אין רשומות להורדה כרגע.');
+                return;
+            }
+
+            const originalText = exportZipBtn.innerHTML;
+            exportZipBtn.disabled = true;
+            exportZipBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i> מכין קובץ ZIP...';
+
+            try {
+                const zip = new JSZip();
+                const header = ['סוג', 'תאריך', 'מכון/רופא', 'סטטוס', 'דיסק פיזי', 'מיקום דיסק', 'שמות קבצים', 'הערות'];
+                const rows = [];
+
+                for (const r of records) {
+                    const files = await getFilesByRecordId(r.id);
+                    const fileNames = files.map(f => f.name).join(' | ');
+                    rows.push([
+                        r.type, r.date, r.facility, r.status,
+                        r.hasDisc ? 'כן' : 'לא', r.discLocation, fileNames, r.notes
+                    ].map(v => `"${String(v || '').replace(/"/g, '""')}"`).join(','));
+
+                    if (files.length > 0) {
+                        const safeType = (r.type || 'בדיקה').replace(/[\\/:*?"<>|]/g, '-');
+                        const safeFolder = `${r.date || 'ללא-תאריך'}_${safeType}`;
+                        const folder = zip.folder(safeFolder);
+                        const usedNames = {};
+
+                        for (const f of files) {
+                            if (!f.blob) continue;
+                            let fileName = f.name || 'קובץ';
+                            if (usedNames[fileName]) {
+                                usedNames[fileName]++;
+                                const dotIdx = fileName.lastIndexOf('.');
+                                fileName = dotIdx > 0
+                                    ? `${fileName.slice(0, dotIdx)}_${usedNames[fileName]}${fileName.slice(dotIdx)}`
+                                    : `${fileName}_${usedNames[fileName]}`;
+                            } else {
+                                usedNames[fileName] = 1;
+                            }
+                            folder.file(fileName, f.blob);
+                        }
+                    }
+                }
+
+                // הוספת קובץ סיכום CSV עם BOM לעברית תקינה באקסל
+                const csvContent = '\uFEFF' + [header.join(','), ...rows].join('\n');
+                zip.file('סיכום-תיק-רפואי.csv', csvContent);
+
+                const zipBlob = await zip.generateAsync({ type: 'blob' });
+                const url = URL.createObjectURL(zipBlob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `csf-medical-folder-${new Date().toISOString().slice(0, 10)}.zip`;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+
+                if (typeof showToast === 'function') showToast('קובץ ה-ZIP ירד בהצלחה!');
+            } catch (err) {
+                console.error(err);
+                alert('אירעה שגיאה ביצירת קובץ ה-ZIP.');
+            } finally {
+                exportZipBtn.disabled = false;
+                exportZipBtn.innerHTML = originalText;
+            }
+        });
+    }
+
+    (async function init() {
+        try {
+            db = await openDatabase();
+            recDateEl.valueAsDate = new Date();
+            await loadAndRender();
+        } catch (err) {
+            recordsContainer.innerHTML = `<div class="callout-box callout-red">הדפדפן אינו תומך בשמירת קבצים מקומית (IndexedDB) או שהאחסון חסום במצב גלישה זה.</div>`;
+        }
+    })();
 }

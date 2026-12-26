@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+
+<head>
+    <meta name="google-site-verification" content="google8c739a2b46051f97" />
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="canonical" href="https://csfleak.org.il/symptom-diary.html" />
+    <meta property="og:title" content="יומן תסמינים אישי להורדה | CSF Leak IL" />
+    <meta property="og:description" content="יומן מעקב אישי ופרטי לתסמיני דליפת CSF (שכיבה לעומת עמידה, זמן יציבה ותסמינים נלווים) להורדה לאקסל או להדפסה לפגישה עם רופא." />
+    <meta property="og:image" content="https://csfleak.org.il/images/logo.png" />
+
+    <title>יומן תסמינים אישי להורדה | CSF Leak IL</title>
+    <link rel="icon" type="image/png" href="favicon.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Assistant:wght@300;400;500;600;700;800&family=Rubik:wght@400;500;600;700;800&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="./style.css">
+
+    <style>
+        .diary-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 1rem;
+        }
+        .diary-field {
+            display: flex;
+            flex-direction: column;
+            gap: 0.35rem;
+        }
+        .diary-field label {
+            font-weight: 600;
+            color: #0f172a;
+            font-size: 0.95rem;
+        }
+        .diary-field input,
+        .diary-field textarea {
+            padding: 0.6rem 0.75rem;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            font-family: inherit;
+            font-size: 0.95rem;
+            background: #fff;
+        }
+        .diary-symptoms-grid {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.6rem;
+        }
+        .diary-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+            padding: 0.45rem 0.8rem;
+            border: 1px solid #cbd5e1;
+            border-radius: 999px;
+            background: #f8fafc;
+            cursor: pointer;
+            font-size: 0.9rem;
+        }
+        .diary-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.75rem;
+            align-items: center;
+        }
+        .diary-table-wrap {
+            overflow-x: auto;
+        }
+        .diary-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.92rem;
+            background: #fff;
+        }
+        .diary-table th,
+        .diary-table td {
+            padding: 0.7rem 0.65rem;
+            border-bottom: 1px solid #e2e8f0;
+            text-align: right;
+            vertical-align: top;
+        }
+        .diary-table th {
+            background: #f1f5f9;
+            color: #0f172a;
+            font-weight: 700;
+            white-space: nowrap;
+        }
+        .diary-btn-outline {
+            background: #fff;
+            color: #0f172a;
+            border: 1px solid #94a3b8;
+            padding: 0.65rem 1.1rem;
+            border-radius: 8px;
+            font-family: inherit;
+            font-weight: 600;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        .diary-btn-danger {
+            background: transparent;
+            color: #dc2626;
+            border: 1px solid #fecaca;
+            padding: 0.3rem 0.6rem;
+            border-radius: 6px;
+            font-family: inherit;
+            font-size: 0.85rem;
+            cursor: pointer;
+        }
+        .print-only-header {
+            display: none;
+        }
+        @media print {
+            #site-header-placeholder,
+            #site-footer-placeholder,
+            .no-print,
+            .page-banner {
+                display: none !important;
+            }
+            .print-only-header {
+                display: block;
+                margin-bottom: 1rem;
+                border-bottom: 2px solid #0f172a;
+                padding-bottom: 0.5rem;
+            }
+            body, .main-wrapper, .section-block, .card {
+                background: #fff !important;
+                box-shadow: none !important;
+                border: none !important;
+                padding: 0 !important;
+                margin: 0 !important;
+            }
+            .diary-table th, .diary-table td {
+                border: 1px solid #cbd5e1;
+            }
+        }
+    </style>
+</head>
+
+<body data-current-page="symptom-diary">
+
+    <div id="site-header-placeholder"></div>
+
+    <main id="page-content" class="main-wrapper">
+        <section class="page-banner no-print">
+            <div class="container">
+                <span class="banner-kicker">כלים אישיים למטופלים</span>
+                <h1 class="banner-title">יומן תסמינים אישי להורדה</h1>
+                <p class="banner-desc">
+                    מעקב מסודר אחרי כאב ראש תנוחתי, זמן עמידה/ישיבה ותסמינים נלווים — מוכן להצגה לרופא המטפל.
+                    הנתונים נשמרים <strong>בדפדפן שלך בלבד</strong> ואינם נשלחים לשום שרת.
+                </p>
+            </div>
+        </section>
+
+        <section class="section-block">
+            <div class="container stack-lg">
+
+                <!-- כותרת שמופיעה רק בהדפסה / שמירה ל-PDF -->
+                <div class="print-only-header">
+                    <h2>יומן תסמינים אישי — CSF Leak IL</h2>
+                    <p>מסמך מעקב אישי לפגישה עם רופא (לא מהווה אבחנה רפואית).</p>
+                </div>
+
+                <!-- טופס הוספת רשומה -->
+                <form id="symptomDiaryForm" class="card stack-md no-print">
+                    <h2>הוספת תיעוד חדש</h2>
+
+                    <div class="diary-grid">
+                        <div class="diary-field">
+                            <label for="diaryDate">תאריך</label>
+                            <input type="date" id="diaryDate" required>
+                        </div>
+                        <div class="diary-field">
+                            <label for="diaryTime">שעה</label>
+                            <input type="time" id="diaryTime" required>
+                        </div>
+                        <div class="diary-field">
+                            <label for="diaryPainFlat">כאב בשכיבה (0–10)</label>
+                            <input type="number" id="diaryPainFlat" min="0" max="10" value="1" required>
+                        </div>
+                        <div class="diary-field">
+                            <label for="diaryPainUp">כאב בעמידה / ישיבה (0–10)</label>
+                            <input type="number" id="diaryPainUp" min="0" max="10" value="6" required>
+                        </div>
+                        <div class="diary-field">
+                            <label for="diaryUprightMin">זמן עמידה/ישיבה לפני החמרה (דקות)</label>
+                            <input type="number" id="diaryUprightMin" min="0" max="1440" placeholder="למשל: 30">
+                        </div>
+                    </div>
+
+                    <div class="diary-field">
+                        <label>תסמינים נלווים</label>
+                        <div class="diary-symptoms-grid">
+                            <label class="diary-chip"><input type="checkbox" name="diarySymptom" value="ערפול מוחי"> ערפול מוחי</label>
+                            <label class="diary-chip"><input type="checkbox" name="diarySymptom" value="אטימות / טנטון"> אטימות / טנטון באוזניים</label>
+                            <label class="diary-chip"><input type="checkbox" name="diarySymptom" value="סחרחורת"> סחרחורת</label>
+                            <label class="diary-chip"><input type="checkbox" name="diarySymptom" value="בחילה"> בחילה</label>
+                            <label class="diary-chip"><input type="checkbox" name="diarySymptom" value="כאב צוואר/שכמות"> כאב צוואר / שכמות</label>
+                            <label class="diary-chip"><input type="checkbox" name="diarySymptom" value="רגישות לאור/רעש"> רגישות לאור / רעש</label>
+                        </div>
+                    </div>
+
+                    <div class="diary-field">
+                        <label for="diaryNotes">הערות, הקלה או טריגרים (קפאין, תרופה, מאמץ, שכיבה)</label>
+                        <textarea id="diaryNotes" rows="2" placeholder="למשל: שתיתי קפה, שכבתי שטוח 40 דקות והכאב ירד"></textarea>
+                    </div>
+
+                    <div class="diary-actions">
+                        <button type="submit" class="btn-primary-lg">
+                            <i class="fa-solid fa-plus" aria-hidden="true"></i>
+                            <span>הוספה ליומן</span>
+                        </button>
+                    </div>
+                </form>
+
+                <!-- טבלת היומן + כפתורי הורדה -->
+                <div class="card stack-md">
+                    <div class="diary-actions" style="justify-content: space-between;">
+                        <h2 style="margin:0;">התיעודים שלי (<span id="diaryCount">0</span>)</h2>
+                        <div class="diary-actions no-print">
+                            <button type="button" id="diaryExportCsvBtn" class="diary-btn-outline">
+                                <i class="fa-solid fa-file-csv" aria-hidden="true"></i> הורדה לאקסל (CSV)
+                            </button>
+                            <button type="button" id="diaryPrintBtn" class="diary-btn-outline">
+                                <i class="fa-solid fa-print" aria-hidden="true"></i> הדפסה / שמירה ל-PDF
+                            </button>
+                            <button type="button" id="diaryClearBtn" class="diary-btn-danger">
+                                <i class="fa-solid fa-trash" aria-hidden="true"></i> מחיקת הכול
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="diary-table-wrap">
+                        <table class="diary-table">
+                            <thead>
+                                <tr>
+                                    <th>תאריך ושעה</th>
+                                    <th>שכיבה (0–10)</th>
+                                    <th>עמידה (0–10)</th>
+                                    <th>זמן עמידה (דק')</th>
+                                    <th>תסמינים נלווים</th>
+                                    <th>הערות</th>
+                                    <th class="no-print">מחיקה</th>
+                                </tr>
+                            </thead>
+                            <tbody id="diaryTableBody">
+                                <tr>
+                                    <td colspan="7" style="text-align:center;color:#64748b;padding:1.5rem;">
+                                        עדיין לא נוספו רשומות. אפשר להתחיל להזין בטופס למעלה.
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+            </div>
+        </section>
+    </main>
+
+    <div id="site-footer-placeholder"></div>
+
+    <script src="./script.js"></script>
+    <script>
+        (function () {
+            const STORAGE_KEY = 'csf_symptom_diary_v1';
+
+            function loadEntries() {
+                try {
+                    return JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+                } catch (e) {
+                    return [];
+                }
+            }
+
+            function saveEntries(entries) {
+                try {
+                    localStorage.setItem(STORAGE_KEY, JSON.stringify(entries));
+                } catch (e) {}
+            }
+
+            function escapeHtml(str) {
+                return String(str || '')
+                    .replace(/&/g, '&amp;')
+                    .replace(/</g, '&lt;')
+                    .replace(/>/g, '&gt;')
+                    .replace(/"/g, '&quot;');
+            }
+
+            function renderDiary() {
+                const tbody = document.getElementById('diaryTableBody');
+                const countEl = document.getElementById('diaryCount');
+                if (!tbody || !countEl) return;
+
+                const entries = loadEntries();
+                countEl.textContent = entries.length;
+
+                if (!entries.length) {
+                    tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:#64748b;padding:1.5rem;">עדיין לא נוספו רשומות. אפשר להתחיל להזין בטופס למעלה.</td></tr>';
+                    return;
+                }
+
+                tbody.innerHTML = entries.map((item, idx) => `
+                    <tr>
+                        <td><strong>${escapeHtml(item.date)}</strong><br><span style="color:#64748b;font-size:0.85rem;">${escapeHtml(item.time)}</span></td>
+                        <td>${escapeHtml(item.painFlat)}</td>
+                        <td>${escapeHtml(item.painUp)}</td>
+                        <td>${escapeHtml(item.uprightMin || '—')}</td>
+                        <td>${escapeHtml((item.symptoms || []).join(', ') || '—')}</td>
+                        <td>${escapeHtml(item.notes || '—')}</td>
+                        <td class="no-print"><button type="button" class="diary-btn-danger" data-delete-idx="${idx}">הסר</button></td>
+                    </tr>
+                `).join('');
+            }
+
+            function exportCsv() {
+                const entries = loadEntries();
+                if (!entries.length) {
+                    alert('אין עדיין רשומות להורדה.');
+                    return;
+                }
+                const headers = ['תאריך', 'שעה', 'כאב בשכיבה (0-10)', 'כאב בעמידה (0-10)', 'זמן עמידה (דקות)', 'תסמינים נלווים', 'הערות'];
+                const rows = entries.map(e => [
+                    e.date,
+                    e.time,
+                    e.painFlat,
+                    e.painUp,
+                    e.uprightMin || '',
+                    (e.symptoms || []).join(' | '),
+                    (e.notes || '').replace(/\r?\n/g, ' ')
+                ]);
+
+                const csvContent = [headers, ...rows]
+                    .map(row => row.map(v => `"${String(v).replace(/"/g, '""')}"`).join(','))
+                    .join('\r\n');
+
+                const blob = new Blob(['\uFEFF' + csvContent], { type: 'text/csv;charset=utf-8;' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `csf-symptom-diary-${new Date().toISOString().slice(0, 10)}.csv`;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+            }
+
+            function initDiary() {
+                const dateEl = document.getElementById('diaryDate');
+                const timeEl = document.getElementById('diaryTime');
+                const now = new Date();
+                if (dateEl && !dateEl.value) dateEl.value = now.toISOString().slice(0, 10);
+                if (timeEl && !timeEl.value) timeEl.value = now.toTimeString().slice(0, 5);
+                renderDiary();
+            }
+
+            document.addEventListener('submit', (e) => {
+                if (e.target && e.target.id === 'symptomDiaryForm') {
+                    e.preventDefault();
+                    const symptoms = Array.from(document.querySelectorAll('input[name="diarySymptom"]:checked'))
+                        .map(cb => cb.value);
+
+                    const entry = {
+                        date: document.getElementById('diaryDate').value,
+                        time: document.getElementById('diaryTime').value,
+                        painFlat: document.getElementById('diaryPainFlat').value,
+                        painUp: document.getElementById('diaryPainUp').value,
+                        uprightMin: document.getElementById('diaryUprightMin').value,
+                        symptoms,
+                        notes: document.getElementById('diaryNotes').value.trim()
+                    };
+
+                    const entries = loadEntries();
+                    entries.unshift(entry);
+                    saveEntries(entries);
+                    renderDiary();
+
+                    document.getElementById('diaryNotes').value = '';
+                    document.querySelectorAll('input[name="diarySymptom"]:checked').forEach(cb => cb.checked = false);
+                }
+            });
+
+            document.addEventListener('click', (e) => {
+                const delBtn = e.target.closest('[data-delete-idx]');
+                if (delBtn) {
+                    const idx = Number(delBtn.getAttribute('data-delete-idx'));
+                    const entries = loadEntries();
+                    entries.splice(idx, 1);
+                    saveEntries(entries);
+                    renderDiary();
+                    return;
+                }
+                if (e.target.closest('#diaryExportCsvBtn')) {
+                    exportCsv();
+                    return;
+                }
+                if (e.target.closest('#diaryPrintBtn')) {
+                    window.print();
+                    return;
+                }
+                if (e.target.closest('#diaryClearBtn')) {
+                    if (confirm('למחוק את כל הרשומות מהיומן בדפדפן?')) {
+                        localStorage.removeItem(STORAGE_KEY);
+                        renderDiary();
+                    }
+                }
+            });
+
+            document.addEventListener('DOMContentLoaded', initDiary);
+        })();
+    </script>
+</body>
+
+</html>

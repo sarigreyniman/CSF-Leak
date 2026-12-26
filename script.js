@@ -136,6 +136,7 @@ const SHARED_HEADER_FALLBACK = `<!-- הודעות טוסט מערכתיות -->
             <a href="RESEARCH_URL" data-page="research" class="nav-link spa-link">חדשות ומחקרים</a>
             <a href="FAQ_URL" data-page="faq" class="nav-link spa-link">שאלות נפוצות</a>
             <a href="CAREGIVERS_URL" data-page="caregivers" class="nav-link spa-link">משפחה ומלווים</a>
+            <a href="COMMUNITY_URL" class="nav-link" target="_blank" rel="noopener noreferrer">קהילה ופורום</a>
             <a href="CONTACT_URL" data-page="contact" class="nav-link spa-link">צור קשר</a>
         </nav>
 
@@ -158,6 +159,7 @@ const SHARED_HEADER_FALLBACK = `<!-- הודעות טוסט מערכתיות -->
         <a href="RESEARCH_URL" data-page="research" class="spa-link">חדשות ומחקרים</a>
         <a href="FAQ_URL" data-page="faq" class="spa-link">שאלות נפוצות (FAQ)</a>
         <a href="CAREGIVERS_URL" data-page="caregivers" class="spa-link">משפחה ומלווים</a>
+        <a href="COMMUNITY_URL" target="_blank" rel="noopener noreferrer">קהילה ופורום</a>
         <a href="CONTACT_URL" data-page="contact" class="spa-link">צור קשר</a>
         <button type="button"
                 data-dial-confirm="101"
@@ -232,6 +234,7 @@ const SHARED_FOOTER_FALLBACK = `<!-- הבהרה משפטית ואזהרת אי-�
                 <a href="RESEARCH_URL" data-page="research" class="spa-link">חדשות ומחקרים</a>
                 <a href="FAQ_URL" data-page="faq" class="spa-link">שאלות נפוצות (FAQ)</a>
                 <a href="CAREGIVERS_URL" data-page="caregivers" class="spa-link">ארגז כלים למשפחה ומלווים</a>
+                <a href="COMMUNITY_URL" target="_blank" rel="noopener noreferrer">קהילה ופורום</a>
                 <a href="CONTACT_URL" data-page="contact" class="spa-link">צור קשר</a>
             </div>
 
@@ -292,6 +295,7 @@ function processTemplate(template) {
         .replace(/RESEARCH_URL/g, p + 'research.html')
         .replace(/FAQ_URL/g, p + 'faq.html')
         .replace(/CAREGIVERS_URL/g, p + 'caregivers.html')
+        .replace(/COMMUNITY_URL/g, p + 'community/Pages/index.html')
         .replace(/CONTACT_URL/g, p + 'contact.html')
         .replace(/PRIVACY_URL/g, p + 'privacy.html')
         .replace(/TERMS_URL/g, p + 'terms.html')
@@ -473,7 +477,15 @@ function initGlobalEventDelegation() {
         const link = e.target.closest('a');
         if (link) {
             const href = link.getAttribute('href') || '';
-            const isExternal = href.startsWith('http') || href.startsWith('mailto:') || href.startsWith('tel:') || href.startsWith('#') || link.target === '_blank' || link.hasAttribute('download');
+            const isExternal =
+                href.startsWith('http') ||
+                href.startsWith('mailto:') ||
+                href.startsWith('tel:') ||
+                href.startsWith('#') ||
+                href.includes('community/') ||
+                href.includes('symptom-diary') ||
+                link.target === '_blank' ||
+                link.hasAttribute('download');
 
             if (!isExternal) {
                 let targetPage = link.getAttribute('data-page');

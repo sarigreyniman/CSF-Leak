@@ -1771,6 +1771,27 @@ html.translated-rtl .btn-whatsapp-nav {
     flex-shrink: 0;
 }
 
+/* לוגואים של מרכזים רפואיים */
+.center-logo-wrap {
+    width: 4.5rem;
+    height: 3.1rem;
+    padding: 0.25rem;
+    background-color: var(--white);
+    border: 1px solid var(--slate-200);
+    border-radius: 0.65rem;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.center-logo-wrap img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    border-radius: 0;
+}
+
 .center-nav-card h3 {
     font-size: 1.24rem;
     color: var(--navy-900);
@@ -1975,7 +1996,7 @@ html.translated-rtl .btn-whatsapp-nav {
 }
 
 /* ==========================================================================
-14. עיצוב עמודי מרכזים רפואיים וכרטיסי רופאים אנכיים
+14. עיצוב עמודי מרכזים רפואיים וכרטיסי רופאים אנכיים (Flex אחיד לכל המרכזים)
    ========================================================================== */
 .banner-top-nav {
     display: flex;
@@ -2058,26 +2079,17 @@ html.translated-rtl .btn-whatsapp-nav {
 }
 
 .doctors-vertical-grid {
-    display: grid;
-    gap: 2rem;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
     align-items: stretch;
-}
-
-.doctors-vertical-grid.three-cols {
-    grid-template-columns: repeat(3, 1fr);
-}
-
-.doctors-vertical-grid.two-cols {
-    grid-template-columns: repeat(2, 1fr);
-}
-
-.doctors-vertical-grid.single-col {
-    grid-template-columns: 1fr;
-    max-width: 680px;
-    margin: 0 auto;
+    gap: 2rem;
 }
 
 .doctor-vertical-card {
+    flex: 0 1 calc((100% - 4rem) / 3);
+    max-width: calc((100% - 4rem) / 3);
+    min-width: 290px;
     background: linear-gradient(180deg, var(--sky-50) 0%, var(--white) 190px);
     border: 1px solid var(--slate-200);
     border-top: 5px solid var(--sky-600);
@@ -2209,58 +2221,78 @@ html.translated-rtl .btn-whatsapp-nav {
     border-radius: 0.5rem;
 }
 
+/* שדרוג עיצוב אזור פרטי יצירת קשר וזימון תורים */
 .doc-v-contact {
-    background-color: var(--slate-50);
-    border: 1px solid var(--slate-200);
+    background-color: #F8FAFC;
+    border: 1px solid #E2E8F0;
+    border-top: 3px solid var(--sky-600);
     border-radius: var(--radius-md);
-    padding: 1.2rem 1.3rem;
+    padding: 1.2rem 1.25rem;
     text-align: right;
+    box-shadow: 0 2px 10px rgba(12, 32, 54, 0.03);
 }
 
 .doc-contact-heading {
-    font-size: 0.86rem;
+    font-size: 0.9rem;
     font-weight: 800;
     color: var(--navy-900);
-    margin-bottom: 0.7rem;
+    margin-bottom: 0.85rem;
     display: flex;
     align-items: center;
-    gap: 0.45rem;
-    padding-bottom: 0.5rem;
-    border-bottom: 1px dashed var(--slate-300);
+    gap: 0.5rem;
+    padding-bottom: 0.55rem;
+    border-bottom: 1px solid #E2E8F0;
 }
 
 .doc-contact-heading i {
     color: var(--sky-600);
+    font-size: 1rem;
 }
 
 .doc-contact-list {
     display: flex;
     flex-direction: column;
-    gap: 0.5rem;
-    font-size: 0.87rem;
+    gap: 0.65rem;
+    font-size: 0.88rem;
     color: var(--slate-700);
+    margin: 0;
+    padding: 0;
 }
 
 .doc-contact-list li {
     display: flex;
-    align-items: baseline;
-    gap: 0.55rem;
+    align-items: flex-start;
+    gap: 0.65rem;
     line-height: 1.5;
+    background-color: var(--white);
+    padding: 0.55rem 0.75rem;
+    border-radius: 0.6rem;
+    border: 1px solid #EDF2F7;
 }
 
 .doc-contact-list li i {
     color: var(--sky-600);
-    width: 1rem;
+    width: 1.1rem;
     text-align: center;
+    margin-top: 0.2rem;
     flex-shrink: 0;
+}
+
+.doc-contact-list li strong {
+    color: var(--navy-900);
+    font-weight: 700;
 }
 
 .doc-contact-list a {
     color: var(--sky-700);
     font-weight: 700;
+    white-space: nowrap;
+    display: inline-block;
+    transition: color 0.2s ease;
 }
 
 .doc-contact-list a:hover {
+    color: var(--navy-900);
     text-decoration: underline;
 }
 
@@ -2291,6 +2323,11 @@ body.calm-mode .centers-quick-bar,
 body.calm-mode .doc-v-contact,
 body.calm-mode .sim-visual-box {
     background: #F6F2E7 !important;
+    border-color: #D5C9B8 !important;
+}
+
+body.calm-mode .doc-contact-list li {
+    background: #EDE8DC !important;
     border-color: #D5C9B8 !important;
 }
 
@@ -2329,7 +2366,8 @@ body.acc-high-contrast .center-showcase-panel,
 body.acc-high-contrast .doc-profile-card,
 body.acc-high-contrast .doctor-vertical-card,
 body.acc-high-contrast .centers-quick-bar,
-body.acc-high-contrast .doc-v-contact {
+body.acc-high-contrast .doc-v-contact,
+body.acc-high-contrast .doc-contact-list li {
     background: #0A0A0A !important;
     color: #FFFFFF !important;
     border-color: #FFD700 !important;
@@ -2391,32 +2429,23 @@ body.acc-stop-animations *::after {
     .footer-grid,
     .centers-grid-nav,
     .doctors-profile-grid,
-    .doctors-profile-grid.two-cols,
-    .doctors-vertical-grid.three-cols,
-    .doctors-vertical-grid.two-cols {
+    .doctors-profile-grid.two-cols {
         grid-template-columns: 1fr;
     }
-}
-
-@media (max-width: 768px) {
-    .sim-stage-grid {
-        grid-template-columns: 1fr;
-        gap: 1.15rem;
-    }
-
-    .brain-water-circle {
-        width: 202px;
-        height: 202px;
-    }
-
-    .brain-float-icon i {
-        font-size: 7.4rem;
+    .doctor-vertical-card {
+        flex: 0 1 calc((100% - 2rem) / 2);
+        max-width: calc((100% - 2rem) / 2);
     }
 }
 
 @media (max-width: 640px) {
     .grid-2, .grid-3, .grid-4 {
         grid-template-columns: 1fr;
+    }
+    .doctor-vertical-card {
+        flex: 1 1 100%;
+        max-width: 100%;
+        min-width: 0;
     }
     .card, .center-showcase-panel {
         padding: 1.35rem;
@@ -2451,7 +2480,6 @@ html, body {
     overflow-x: clip;
 }
 
-/* חובה ב-CSS Grid כדי שעמודות לא ירחיבו את הדף הצידה */
 .grid-2 > *,
 .grid-3 > *,
 .grid-4 > *,
@@ -2459,8 +2487,7 @@ html, body {
 .sim-stage-grid > *,
 .footer-grid > *,
 .centers-grid-nav > *,
-.doctors-profile-grid > *,
-.doctors-vertical-grid > * {
+.doctors-profile-grid > * {
     min-width: 0;
     max-width: 100%;
 }
@@ -2565,7 +2592,6 @@ html, body {
     line-height: 1.35;
 }
 
-/* מצב אטימות וטנטון */
 .sensory-visual-box[data-sensory="muffled-tinnitus"] .ear-muffle-ring {
     border-color: var(--amber-600);
     background: radial-gradient(circle, #FEF3C7 0%, #E2E8F0 100%);
@@ -2603,4 +2629,76 @@ body.calm-mode .sensory-visual-box,
 body.calm-mode .sensory-sound-btn {
     background: #F6F2E7 !important;
     border-color: #D5C9B8 !important;
+}
+
+/* באנר הסכמה לעוגיות (Google Analytics) דבוק לתחתית המסך */
+.cookie-banner {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    z-index: 9999;
+    background-color: var(--navy-950);
+    color: var(--white);
+    padding: 0.9rem 1.5rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 1rem;
+    box-shadow: 0 -4px 16px rgba(7, 21, 36, 0.22);
+    border-top: 2px solid #D4AF37;
+    font-size: 0.92rem;
+    line-height: 1.5;
+}
+
+.cookie-banner.hidden {
+    display: none !important;
+}
+
+.cookie-banner-btn {
+    background-color: var(--white);
+    color: var(--navy-950);
+    border: none;
+    padding: 0.45rem 1.1rem;
+    border-radius: 6px;
+    font-family: inherit;
+    font-size: 0.9rem;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: opacity 0.2s ease;
+}
+
+.cookie-banner-btn:hover {
+    opacity: 0.9;
+}
+
+body.calm-mode .cookie-banner {
+    background-color: #DFD8C5 !important;
+    color: #1E2630 !important;
+    border-top-color: #B8AE94 !important;
+}
+
+body.calm-mode .cookie-banner-btn {
+    background-color: #1E2630 !important;
+    color: #F6F2E7 !important;
+}
+
+body.acc-high-contrast .cookie-banner {
+    background-color: #000000 !important;
+    color: #FFFFFF !important;
+    border-top-color: #FFD700 !important;
+}
+
+@media (max-width: 640px) {
+    .cookie-banner {
+        flex-direction: column;
+        align-items: stretch;
+        text-align: center;
+        padding: 1rem;
+    }
+    .cookie-banner > div {
+        justify-content: center;
+    }
 }
